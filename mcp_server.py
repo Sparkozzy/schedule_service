@@ -2,7 +2,7 @@ import os
 import uuid
 import json
 import asyncio
-from datetime import datetime
+from datetime import datetime, timezone
 from contextlib import asynccontextmanager
 from typing import Optional
 
@@ -237,6 +237,51 @@ async def schedule_appointment(
     except ValueError as ve:
         return json.dumps({"error": str(ve)}, indent=2)
 
+async def _persist_whatsapp_history(
+    supabase_client,
+    phone: str,
+    content_summary: str,
+    exec_uuid,
+    agent_id: Optional[str] = None,
+) -> None:
+    """Persiste o lead em Leads_Mindflow e a mensagem enviada em n8n_chat_histories."""
+    now_utc = datetime.now(timezone.utc).isoformat()
+    try:
+        res_lead = supabase_client.table("Leads_Mindflow").select("Número").eq("Número", phone).limit(1).execute()
+        if not res_lead.data:
+            supabase_client.table("Leads_Mindflow").insert({
+                "Número": phone,
+                "created_at": now_utc,
+                "data ultima msgm": now_utc,
+                "Ultima msgm (texto)": content_summary,
+            }).execute()
+        else:
+            supabase_client.table("Leads_Mindflow").update({
+                "data ultima msgm": now_utc,
+                "Ultima msgm (texto)": content_summary,
+            }).eq("Número", phone).execute()
+    except Exception as e:
+        print(f"Aviso: Falha ao persistir lead em Leads_Mindflow ({e})")
+
+    try:
+        supabase_client.table("n8n_chat_histories").insert({
+            "session_id": phone,
+            "message": {
+                "type": "ai",
+                "content": content_summary,
+                "additional_kwargs": {
+                    "source": "mcp_ligawhats",
+                    "execution_id": str(exec_uuid),
+                    "agent_id": agent_id,
+                },
+                "response_metadata": {},
+            },
+            "created_at": now_utc,
+        }).execute()
+    except Exception as e:
+        print(f"Aviso: Falha ao persistir histórico em n8n_chat_histories ({e})")
+
+
 @mcp.tool(
     name="send_whatsapp_message",
     annotations={
@@ -372,6 +417,14 @@ async def send_whatsapp_message(
                 "url": zapi_url,
                 "payload": zapi_payload
             }
+        )
+
+        await _persist_whatsapp_history(
+            supabase_client=supabase_client,
+            phone=normalized_phone,
+            content_summary=message,
+            exec_uuid=exec_uuid,
+            agent_id=agent_id,
         )
         
         # 4. Finalizar o workflow com sucesso

@@ -1233,6 +1233,10 @@ app.add_middleware(MCPAuthMiddleware)
 async def health():
     return {"status": "ok", "service": "secure-mcp-server"}
 
+@app.get("/health/ready", status_code=status.HTTP_200_OK)
+async def health_ready():
+    return {"status": "ready", "service": "schedule_service"}
+
 # Registra os webhooks clássicos de main.py
 import main
 

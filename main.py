@@ -56,9 +56,25 @@ async def shutdown_event():
     if redis_pool:
         await redis_pool.close()
 
+from fastapi.responses import JSONResponse
+
 @app.get("/health", status_code=status.HTTP_200_OK)
+@app.get("/health/live", status_code=status.HTTP_200_OK)
 async def health_check():
     return {"status": "ok", "service": "scheduling-service"}
+
+@app.get("/health/ready")
+async def health_ready():
+    try:
+        if not redis_pool:
+            return JSONResponse(status_code=503, content={"status": "not_ready", "service": "scheduling-service", "reason": "redis_pool_uninitialized"})
+        await redis_pool.ping()
+        hb = await redis_pool.get("worker:heartbeat:schedule_service")
+        if not hb:
+            return JSONResponse(status_code=503, content={"status": "not_ready", "service": "scheduling-service", "reason": "worker_heartbeat_missing"})
+        return {"status": "ready", "service": "scheduling-service", "worker_heartbeat": hb.decode() if isinstance(hb, bytes) else hb}
+    except Exception as e:
+        return JSONResponse(status_code=503, content={"status": "not_ready", "service": "scheduling-service", "error": str(e)})
 
 @app.post(
     "/webhook/schedule",

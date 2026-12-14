@@ -223,8 +223,15 @@ async def schedule_appointment_job(ctx: Dict[str, Any], client_id: str, executio
         )
         raise err
 
+from arq import cron
+from datetime import datetime, timezone
+
+async def worker_heartbeat(ctx):
+    await ctx["redis"].setex("worker:heartbeat:schedule_service", 90, datetime.now(timezone.utc).isoformat())
+
 # Configurações do Worker para execução do ARQ
 class WorkerSettings:
     functions = [schedule_appointment_job]
+    cron_jobs = [cron(worker_heartbeat, second={0, 30})]
     # Substituir '#' por '%23' por compatibilidade com Easypanel
     redis_settings = RedisSettings.from_dsn(settings.REDIS_URL.replace("#", "%23"))

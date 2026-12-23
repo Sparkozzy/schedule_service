@@ -64,14 +64,9 @@ _supabase_client_lock: Optional[asyncio.Lock] = None
 
 
 def _build_async_client_options() -> AsyncClientOptions:
-    """Cria opções do Supabase AsyncClient com HTTP/1.1 e timeouts curtos (evita stall HTTP/2)."""
-    http_client = httpx.AsyncClient(
-        http2=False,
-        timeout=SUPABASE_HTTP_TIMEOUT,
-    )
+    """Cria opções do Supabase AsyncClient com timeouts curtos."""
     return AsyncClientOptions(
         postgrest_client_timeout=SUPABASE_HTTP_TIMEOUT,
-        httpx_client=http_client,
     )
 
 

@@ -40,10 +40,14 @@ def test_dia_util():
     assert is_dia_util(dt_fim_semana) is False
 
 # 2. Testes de Configuração e Cache Multi-Tenant
-@patch("config.supabase_master")
-def test_get_client_config(mock_master):
-    # Simula resposta do Supabase Master
-    mock_master.table().select().eq().maybe_single().execute.return_value = MagicMock(
+@pytest.mark.asyncio
+@patch("config.get_supabase_master")
+async def test_get_client_config_and_cache_ttl(mock_get_master):
+    import config as cfg
+    cfg._client_config_cache.clear()
+    mock_master = MagicMock()
+    mock_get_master.return_value = mock_master
+    mock_master.table().select().eq().maybe_single().execute = AsyncMock(return_value=MagicMock(
         data={
             "client_id": "cliente-teste",
             "supabase_url": "https://teste.supabase.co",
@@ -52,11 +56,70 @@ def test_get_client_config(mock_master):
             "google_calendar_id": "cal-id-123",
             "zapi_security_token": "mock-sec-token"
         }
+    ))
+
+    config1 = await get_client_config("cliente-teste")
+    config2 = await get_client_config("cliente-teste")
+    assert config1["client_id"] == "cliente-teste"
+    assert config2["google_calendar_id"] == "cal-id-123"
+    # Segunda chamada deve vir do cache TTL sem bater no Master
+    assert mock_master.table().select().eq().maybe_single().execute.await_count == 1
+
+
+@pytest.mark.asyncio
+@patch("config.get_supabase_master")
+async def test_get_client_config_stale_on_error(mock_get_master):
+    import config as cfg
+    cfg._client_config_cache.clear()
+    mock_master = MagicMock()
+    mock_get_master.return_value = mock_master
+    mock_master.table().select().eq().maybe_single().execute = AsyncMock(return_value=MagicMock(
+        data={
+            "client_id": "cliente-stale",
+            "supabase_url": "https://stale.supabase.co",
+            "supabase_service_key": "service-key",
+            "supabase_anon_key": "anon-key",
+            "google_calendar_id": "cal-stale"
+        }
+    ))
+    first = await get_client_config("cliente-stale")
+    assert first["google_calendar_id"] == "cal-stale"
+
+    # Força expiração do TTL e simula timeout no Master
+    cfg._client_config_cache["cliente-stale"] = (0.0, first)
+    mock_master.table().select().eq().maybe_single().execute = AsyncMock(
+        side_effect=httpx.ConnectTimeout("timeout")
     )
-    
-    config = get_client_config("cliente-teste")
-    assert config["client_id"] == "cliente-teste"
-    assert config["google_calendar_id"] == "cal-id-123"
+    fallback = await get_client_config("cliente-stale")
+    assert fallback["google_calendar_id"] == "cal-stale"
+
+
+@pytest.mark.asyncio
+@patch("config.acreate_client")
+@patch("config.get_client_config")
+async def test_get_supabase_client_invalidates_on_url_change(mock_cfg, mock_acreate):
+    import config as cfg
+    cfg._supabase_client_cache.clear()
+    client_v1 = MagicMock()
+    client_v2 = MagicMock()
+    mock_acreate.side_effect = [client_v1, client_v2]
+
+    mock_cfg.return_value = {
+        "supabase_url": "https://v1.supabase.co",
+        "supabase_service_key": "key-1",
+        "supabase_anon_key": "anon-1"
+    }
+    res1 = await get_supabase_client("cliente-inv")
+    assert res1 is client_v1
+
+    mock_cfg.return_value = {
+        "supabase_url": "https://v2.supabase.co",
+        "supabase_service_key": "key-1",
+        "supabase_anon_key": "anon-1"
+    }
+    res2 = await get_supabase_client("cliente-inv")
+    assert res2 is client_v2
+    assert mock_acreate.await_count == 2
 
 # 3. Testes dos Endpoints FastAPI
 @patch("main.get_client_config")
@@ -75,7 +138,7 @@ def test_schedule_endpoint_authorized(mock_redis, mock_sub, mock_config):
     # Mock do cliente Supabase e da inserção de rastreabilidade
     mock_supabase_instance = MagicMock()
     mock_sub.return_value = mock_supabase_instance
-    mock_supabase_instance.table().insert().execute.return_value = MagicMock(data=[{"id": str(uuid.uuid4())}])
+    mock_supabase_instance.table().insert().execute = AsyncMock(return_value=MagicMock(data=[{"id": str(uuid.uuid4())}]))
     
     # Mock do enfileiramento ARQ
     mock_redis.enqueue_job = AsyncMock()
@@ -313,8 +376,9 @@ async def test_schedule_appointment_job_crm_integration(
     mock_supabase.return_value = mock_supabase_client
     
     # Simula resposta do insert/update do Supabase para workflow_step_executions
-    mock_supabase_client.table().insert().execute.return_value = MagicMock(data=[{"id": "step-id-123"}])
-    mock_supabase_client.table().update().execute.return_value = MagicMock(data=[{"id": "step-id-123"}])
+    mock_supabase_client.table().insert().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
+    mock_supabase_client.table().update().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
+    mock_supabase_client.table().update().eq().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
     
     mock_config.return_value = {
         "google_calendar_id": "cal-123",

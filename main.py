@@ -120,10 +120,10 @@ async def schedule_appointment(payload: AgendarReuniaoRequest):
     
     try:
         # 1. Valida se o cliente existe no Supabase Master
-        get_client_config(payload.client_id)
+        await get_client_config(payload.client_id)
         
         # 2. Conecta ao Supabase do Cliente correspondente
-        client_supabase = get_supabase_client(payload.client_id)
+        client_supabase = await get_supabase_client(payload.client_id)
         
         # 3. Cria registro mestre de rastreabilidade na tabela workflow_executions do cliente
         input_data = payload.model_dump()

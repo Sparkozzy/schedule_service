@@ -19,7 +19,7 @@ async def schedule_appointment_job(ctx: Dict[str, Any], client_id: str, executio
     
     # 1. Obter cliente Supabase do Cliente
     try:
-        supabase_client = get_supabase_client(client_id)
+        supabase_client = await get_supabase_client(client_id)
     except Exception as e:
         print(f"Erro ao instanciar o cliente Supabase para '{client_id}': {e}")
         return f"Falha na inicialização do Supabase do cliente: {e}"
@@ -34,7 +34,7 @@ async def schedule_appointment_job(ctx: Dict[str, Any], client_id: str, executio
     try:
         # Passo 1: Validar e obter configurações do cliente no Master
         async def validate_client_step():
-            return get_client_config(client_id)
+            return await get_client_config(client_id)
             
         config = await run_step_with_retry(
             supabase_client=supabase_client,
@@ -115,7 +115,7 @@ async def schedule_appointment_job(ctx: Dict[str, Any], client_id: str, executio
         
         async def upsert_appointment_step():
             # Inserção do registro de agendamento no Supabase do cliente
-            res = supabase_client.table("agendamentos").insert(appointment_record).execute()
+            res = await supabase_client.table("agendamentos").insert(appointment_record).execute()
             return res.data[0]
 
         appointment = await run_step_with_retry(

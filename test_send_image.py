@@ -1,7 +1,7 @@
 import pytest
 import uuid
 import json
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, patch, AsyncMock
 import httpx
 
 from mcp_server import send_whatsapp_image
@@ -15,8 +15,9 @@ async def test_send_whatsapp_image_success(mock_post, mock_config, mock_supabase
     # Mock Supabase
     mock_supabase_client = MagicMock()
     mock_supabase.return_value = mock_supabase_client
-    mock_supabase_client.table().insert().execute.return_value = MagicMock(data=[{"id": "step-id-123"}])
-    mock_supabase_client.table().update().execute.return_value = MagicMock(data=[{"id": "step-id-123"}])
+    mock_supabase_client.table().insert().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
+    mock_supabase_client.table().update().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
+    mock_supabase_client.table().update().eq().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
     
     # Mock Z-API Config
     mock_config.return_value = {
@@ -73,8 +74,9 @@ async def test_send_whatsapp_image_success(mock_post, mock_config, mock_supabase
 async def test_send_whatsapp_image_missing_config(mock_config, mock_supabase):
     mock_supabase_client = MagicMock()
     mock_supabase.return_value = mock_supabase_client
-    mock_supabase_client.table().insert().execute.return_value = MagicMock(data=[{"id": "step-id-123"}])
-    mock_supabase_client.table().update().execute.return_value = MagicMock(data=[{"id": "step-id-123"}])
+    mock_supabase_client.table().insert().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
+    mock_supabase_client.table().update().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
+    mock_supabase_client.table().update().eq().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
     
     mock_config.return_value = {
         "zapi_instance_id": None,

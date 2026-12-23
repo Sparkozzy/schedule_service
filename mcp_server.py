@@ -204,10 +204,10 @@ async def schedule_appointment(
     
     try:
         # 1. Valida se o cliente existe no Supabase Master
-        get_client_config(payload.client_id)
+        await get_client_config(payload.client_id)
         
         # 2. Conecta ao Supabase do Cliente correspondente
-        client_supabase = get_supabase_client(payload.client_id)
+        client_supabase = await get_supabase_client(payload.client_id)
         
         # 3. Cria registro mestre de rastreabilidade na tabela workflow_executions do cliente
         input_data = payload.model_dump()
@@ -247,16 +247,16 @@ async def _persist_whatsapp_history(
     """Persiste o lead em Leads_Mindflow e a mensagem enviada em n8n_chat_histories."""
     now_utc = datetime.now(timezone.utc).isoformat()
     try:
-        res_lead = supabase_client.table("Leads_Mindflow").select("Número").eq("Número", phone).limit(1).execute()
+        res_lead = await supabase_client.table("Leads_Mindflow").select("Número").eq("Número", phone).limit(1).execute()
         if not res_lead.data:
-            supabase_client.table("Leads_Mindflow").insert({
+            await supabase_client.table("Leads_Mindflow").insert({
                 "Número": phone,
                 "created_at": now_utc,
                 "data ultima msgm": now_utc,
                 "Ultima msgm (texto)": content_summary,
             }).execute()
         else:
-            supabase_client.table("Leads_Mindflow").update({
+            await supabase_client.table("Leads_Mindflow").update({
                 "data ultima msgm": now_utc,
                 "Ultima msgm (texto)": content_summary,
             }).eq("Número", phone).execute()
@@ -264,7 +264,7 @@ async def _persist_whatsapp_history(
         print(f"Aviso: Falha ao persistir lead em Leads_Mindflow ({e})")
 
     try:
-        supabase_client.table("n8n_chat_histories").insert({
+        await supabase_client.table("n8n_chat_histories").insert({
             "session_id": phone,
             "message": {
                 "type": "ai",
@@ -325,7 +325,7 @@ async def send_whatsapp_message(
         
     try:
         # 2. Obter cliente Supabase do Cliente
-        supabase_client = get_supabase_client(client_id)
+        supabase_client = await get_supabase_client(client_id)
     except Exception as e:
         return json.dumps({"error": f"Cliente '{client_id}' não configurado ou Supabase inválido: {str(e)}"}, indent=2)
         
@@ -374,7 +374,7 @@ async def send_whatsapp_message(
             
         # Passo 2: Buscar configurações de Z-API no Supabase Master
         async def get_config_step():
-            return get_client_config(client_id)
+            return await get_client_config(client_id)
             
         config = await run_step_with_retry(
             supabase_client=supabase_client,
@@ -505,7 +505,7 @@ async def send_whatsapp_video(
         exec_uuid = uuid.uuid4()
         
     try:
-        supabase_client = get_supabase_client(client_id)
+        supabase_client = await get_supabase_client(client_id)
     except Exception as e:
         return json.dumps({"error": f"Cliente '{client_id}' não configurado ou Supabase inválido: {str(e)}"}, indent=2)
         
@@ -556,7 +556,7 @@ async def send_whatsapp_video(
             
         # Passo 2: Configuração Z-API
         async def get_config_step():
-            return get_client_config(client_id)
+            return await get_client_config(client_id)
             
         config = await run_step_with_retry(
             supabase_client=supabase_client,
@@ -690,7 +690,7 @@ async def send_whatsapp_image(
         exec_uuid = uuid.uuid4()
         
     try:
-        supabase_client = get_supabase_client(client_id)
+        supabase_client = await get_supabase_client(client_id)
     except Exception as e:
         return json.dumps({"error": f"Cliente '{client_id}' não configurado ou Supabase inválido: {str(e)}"}, indent=2)
         
@@ -741,7 +741,7 @@ async def send_whatsapp_image(
             
         # Passo 2: Configuração Z-API
         async def get_config_step():
-            return get_client_config(client_id)
+            return await get_client_config(client_id)
             
         config = await run_step_with_retry(
             supabase_client=supabase_client,
@@ -875,7 +875,7 @@ async def send_whatsapp_document(
         exec_uuid = uuid.uuid4()
         
     try:
-        supabase_client = get_supabase_client(client_id)
+        supabase_client = await get_supabase_client(client_id)
     except Exception as e:
         return json.dumps({"error": f"Cliente '{client_id}' não configurado ou Supabase inválido: {str(e)}"}, indent=2)
         
@@ -928,7 +928,7 @@ async def send_whatsapp_document(
             
         # Passo 2: Configuração Z-API
         async def get_config_step():
-            return get_client_config(client_id)
+            return await get_client_config(client_id)
             
         config = await run_step_with_retry(
             supabase_client=supabase_client,
@@ -1092,7 +1092,7 @@ async def make_phone_call(
             numero = f"+{numero}"
 
     try:
-        supabase_client = get_supabase_client(client_id)
+        supabase_client = await get_supabase_client(client_id)
     except Exception as e:
         return json.dumps({"error": f"Cliente '{client_id}' não configurado ou Supabase inválido: {str(e)}"}, indent=2)
 

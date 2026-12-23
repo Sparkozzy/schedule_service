@@ -41,8 +41,10 @@ async def test_send_whatsapp_message_success(mock_post, mock_config, mock_supaba
     mock_supabase.return_value = mock_supabase_client
     
     # Mock do insert/update do Supabase (para workflow_executions e workflow_step_executions)
-    mock_supabase_client.table().insert().execute.return_value = MagicMock(data=[{"id": "step-id-123"}])
-    mock_supabase_client.table().update().execute.return_value = MagicMock(data=[{"id": "step-id-123"}])
+    mock_supabase_client.table().insert().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
+    mock_supabase_client.table().update().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
+    mock_supabase_client.table().update().eq().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
+    mock_supabase_client.table().select().eq().limit().execute = AsyncMock(return_value=MagicMock(data=[]))
     
     # Mock das configurações da Z-API no Master
     mock_config.return_value = {
@@ -90,8 +92,10 @@ async def test_send_whatsapp_message_success(mock_post, mock_config, mock_supaba
 async def test_send_whatsapp_message_missing_config(mock_config, mock_supabase):
     mock_supabase_client = MagicMock()
     mock_supabase.return_value = mock_supabase_client
-    mock_supabase_client.table().insert().execute.return_value = MagicMock(data=[{"id": "step-id-123"}])
-    mock_supabase_client.table().update().execute.return_value = MagicMock(data=[{"id": "step-id-123"}])
+    mock_supabase_client.table().insert().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
+    mock_supabase_client.table().update().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
+    mock_supabase_client.table().update().eq().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
+    mock_supabase_client.table().select().eq().limit().execute = AsyncMock(return_value=MagicMock(data=[]))
     
     # Configurações Z-API ausentes
     mock_config.return_value = {
@@ -118,8 +122,10 @@ async def test_send_whatsapp_message_missing_config(mock_config, mock_supabase):
 async def test_send_whatsapp_message_http_error(mock_post, mock_config, mock_supabase):
     mock_supabase_client = MagicMock()
     mock_supabase.return_value = mock_supabase_client
-    mock_supabase_client.table().insert().execute.return_value = MagicMock(data=[{"id": "step-id-123"}])
-    mock_supabase_client.table().update().execute.return_value = MagicMock(data=[{"id": "step-id-123"}])
+    mock_supabase_client.table().insert().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
+    mock_supabase_client.table().update().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
+    mock_supabase_client.table().update().eq().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
+    mock_supabase_client.table().select().eq().limit().execute = AsyncMock(return_value=MagicMock(data=[]))
     
     mock_config.return_value = {
         "zapi_instance_id": "instance-abc",

@@ -51,7 +51,7 @@ async def check_availability_internal(client_id: str, data_inicial: datetime, da
     Antes de consultar o Google Calendar do cliente, valida se é fim de semana ou feriado nacional.
     """
     try:
-        config = get_client_config(client_id)
+        config = await get_client_config(client_id)
         calendar_id = config["google_calendar_id"]
     except ValueError as ve:
         raise ve

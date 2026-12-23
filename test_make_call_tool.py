@@ -1,5 +1,5 @@
 import sys
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, patch, AsyncMock
 
 # Mock google client modules if not installed in current environment
 sys.modules['googleapiclient'] = MagicMock()
@@ -26,8 +26,9 @@ async def test_make_phone_call_success(mock_post, mock_supabase):
     # Mock Supabase EDW Client
     mock_supabase_client = MagicMock()
     mock_supabase.return_value = mock_supabase_client
-    mock_supabase_client.table().insert().execute.return_value = MagicMock(data=[{"id": "step-id-123"}])
-    mock_supabase_client.table().update().execute.return_value = MagicMock(data=[{"id": "step-id-123"}])
+    mock_supabase_client.table().insert().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
+    mock_supabase_client.table().update().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
+    mock_supabase_client.table().update().eq().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
 
     # Mock pre_call_processing response
     mock_response = MagicMock()
@@ -75,8 +76,9 @@ async def test_make_phone_call_success(mock_post, mock_supabase):
 async def test_make_phone_call_missing_api_key(mock_supabase):
     mock_supabase_client = MagicMock()
     mock_supabase.return_value = mock_supabase_client
-    mock_supabase_client.table().insert().execute.return_value = MagicMock(data=[{"id": "step-id-123"}])
-    mock_supabase_client.table().update().execute.return_value = MagicMock(data=[{"id": "step-id-123"}])
+    mock_supabase_client.table().insert().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
+    mock_supabase_client.table().update().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
+    mock_supabase_client.table().update().eq().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
 
     with patch("mcp_server.settings.PRE_CALL_PROCESSING_API_KEY", ""):
         res_str = await make_phone_call(
@@ -99,8 +101,9 @@ async def test_make_phone_call_missing_api_key(mock_supabase):
 async def test_make_phone_call_auto_prefix_plus(mock_post, mock_supabase):
     mock_supabase_client = MagicMock()
     mock_supabase.return_value = mock_supabase_client
-    mock_supabase_client.table().insert().execute.return_value = MagicMock(data=[{"id": "step-id-123"}])
-    mock_supabase_client.table().update().execute.return_value = MagicMock(data=[{"id": "step-id-123"}])
+    mock_supabase_client.table().insert().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
+    mock_supabase_client.table().update().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
+    mock_supabase_client.table().update().eq().execute = AsyncMock(return_value=MagicMock(data=[{"id": "step-id-123"}]))
 
     mock_response = MagicMock()
     mock_response.status_code = 202
